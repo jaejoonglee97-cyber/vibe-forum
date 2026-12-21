@@ -6,7 +6,7 @@
    YOUTUBE_URL: 방송 링크가 확정되면 넣으세요. 비워 두면 채널 이름만 보입니다.
    CONTACT: 문의처(예: '문의 02-000-0000 · 담당 ○○○'). 비워 두면 표시하지 않습니다. */
 var CONFIG = {
-  GAS_URL: '',
+  GAS_URL: 'https://script.google.com/macros/s/AKfycbwGAjmijIhJRYWEhcirkuO6JhBZrP5QoMQ9J1kf4T5EcqZt5-dnF1ES_yIim0h4dDceAg/exec',
   OPEN: '',                               // 비우면 지금부터 접수
   CLOSE: '2027-01-05T23:59:59+09:00',
   YOUTUBE_URL: '',

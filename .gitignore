@@ -1,0 +1,13 @@
+# 비밀 값·로컬 설정은 올리지 않습니다
+.env
+.env.*
+.vercel/
+.claude/
+
+# 신청자 데이터를 내려받은 파일이 실수로 올라가지 않게
+*.csv
+*.xlsx
+
+.DS_Store
+Thumbs.db
+node_modules/

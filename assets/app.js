@@ -61,6 +61,16 @@ function shortDate(d, withYear) {
     return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
   }
 
+  // 선을 따라 흐르는 빛: 선 번호 → [색, 걸리는 시간(초), 시작 지연(초)]
+  var pulses = { 1: ['#0f7c77', 5.5, 2.6], 4: ['#c25a4c', 7, 3.8], 7: ['#0f7c77', 6.2, 5.2], 10: ['#c25a4c', 8, 3.2] };
+  var circles = [];
+
+  function el(name, attrs) {
+    var e = document.createElementNS(NS, name);
+    for (var key in attrs) e.setAttribute(key, attrs[key]);
+    return e;
+  }
+
   for (var i = 0; i < N; i++) {
     var k = i / (N - 1);
     // 1구간: 아래에서 고리처럼 올라와 오른쪽으로
@@ -68,20 +78,178 @@ function shortDate(d, withYear) {
     // 2구간: 오른쪽 위로 휘어 올라가며 퍼짐
     var b = [270, 395 - i * 7, 400 + i * 2, 375 - i * 8, 450 + i * 3 - k * 10, 260 - i * 10, 620, 150 - i * 16];
     var d = 'M' + a[0] + ' ' + a[1] + ' C' + a.slice(2).join(' ') + ' C' + b.slice(2).join(' ');
-    var path = document.createElementNS(NS, 'path');
-    path.setAttribute('d', d);
-    svg.appendChild(path);
+
+    svg.appendChild(el('path', { d: d, 'class': 'base', pathLength: 1, style: '--d:' + (0.35 + i * 0.07).toFixed(2) + 's' }));
+
+    if (pulses[i]) {
+      var p = pulses[i];
+      svg.appendChild(el('path', { d: d, 'class': 'pulse', pathLength: 1, stroke: p[0], style: '--dur:' + p[1] + 's;--d:' + p[2] + 's' }));
+    }
 
     if (dots[i] != null) {
       var t = dots[i];
       var seg = i === 4 ? a : b;
-      var c = document.createElementNS(NS, 'circle');
-      c.setAttribute('cx', bez(seg[0], seg[2], seg[4], seg[6], t).toFixed(1));
-      c.setAttribute('cy', bez(seg[1], seg[3], seg[5], seg[7], t).toFixed(1));
-      c.setAttribute('r', '5');
-      svg.appendChild(c);
+      circles.push(el('circle', {
+        cx: bez(seg[0], seg[2], seg[4], seg[6], t).toFixed(1),
+        cy: bez(seg[1], seg[3], seg[5], seg[7], t).toFixed(1),
+        r: 5,
+        style: '--d:' + (1.2 + circles.length * 0.9) + 's'
+      }));
     }
   }
+  circles.forEach(function (c) { svg.appendChild(c); });   // 원은 선 위에 오도록 마지막에
+})();
+
+/* 하이퍼스페이스: 오른쪽 선들이 모이는 지점에서 빛줄기가 쏟아져 나옴.
+   페이지를 열면 빠르게 달리다 천천히 감속하고, '참가 신청하기'를 누르면 다시 가속 */
+var hyperspace = (function () {
+  var canvas = $('warp');
+  var noop = { warp: function () {} };
+  if (!canvas || !canvas.getContext) return noop;
+  var ctx = canvas.getContext('2d');
+  var hero = canvas.parentElement;
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var COLORS = ['15,124,119', '15,124,119', '15,124,119', '194,90,76', '194,90,76', '61,85,87'];
+  var BASE = 0.16, WARP = 2.6;
+  var speed = still ? BASE : WARP * 0.9, target = BASE;
+  var stars = [], w = 0, h = 0, mobile = false;
+  var vp = { x: 0, y: 0 }, aim = { x: 0, y: 0 }, tilt = { x: 0, y: 0 };
+  var onScreen = true, raf = 0, last = 0;
+
+  function spawn(s, anyDepth) {
+    var ang = Math.random() * Math.PI * 2;
+    var r = 0.05 + Math.sqrt(Math.random()) * 1.1;
+    s.x = Math.cos(ang) * r;
+    s.y = Math.sin(ang) * r;
+    s.z = anyDepth ? 0.08 + Math.random() * 0.92 : 1;
+    s.c = COLORS[(Math.random() * COLORS.length) | 0];
+    s.k = 0.55 + Math.random() * 0.6;
+    return s;
+  }
+
+  function resize() {
+    var rect = hero.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = rect.width; h = rect.height;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    mobile = w < 640;
+    aim.x = w * (mobile ? 0.8 : 0.76);
+    aim.y = h * (mobile ? 0.26 : 0.44);
+    if (!vp.x) { vp.x = aim.x; vp.y = aim.y; }
+    var n = Math.max(70, Math.min(230, Math.round(w * h / 5000)));
+    while (stars.length < n) stars.push(spawn({}, true));
+    stars.length = n;
+  }
+
+  function draw(dt) {
+    speed += (target - speed) * Math.min(1, dt * 1.6);
+    vp.x += (aim.x + tilt.x - vp.x) * Math.min(1, dt * 2.5);
+    vp.y += (aim.y + tilt.y - vp.y) * Math.min(1, dt * 2.5);
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.lineCap = 'round';
+    var scale = Math.max(w, h) * 0.38;
+    var tail = 1 + 0.06 + speed * 0.22;     // 빠를수록 빛줄기가 길어짐
+    var textEdge = mobile ? 0 : w * 0.5;    // 글자가 있는 왼쪽은 옅게
+
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      s.z -= speed * dt;
+      if (s.z <= 0.015) { spawn(s); continue; }
+      var x = vp.x + (s.x / s.z) * scale;
+      var y = vp.y + (s.y / s.z) * scale;
+      if (x < -80 || x > w + 80 || y < -80 || y > h + 80) { spawn(s); continue; }
+      var tz = s.z * tail;
+      var tx = vp.x + (s.x / tz) * scale;
+      var ty = vp.y + (s.y / tz) * scale;
+
+      var near = 1 - s.z;
+      var alpha = Math.pow(near, 1.3) * 0.8 * s.k;
+      if (!mobile && x < textEdge) alpha *= Math.max(0.12, x / textEdge);
+      if (mobile) alpha *= 0.55;
+      if (alpha < 0.01) continue;
+
+      ctx.strokeStyle = 'rgba(' + s.c + ',' + alpha.toFixed(3) + ')';
+      ctx.lineWidth = 0.5 + near * 2.4;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
+  }
+
+  function loop(t) {
+    raf = 0;
+    if (!onScreen || document.hidden) return;
+    var dt = last ? Math.min((t - last) / 1000, 0.05) : 0.016;
+    last = t;
+    draw(dt);
+    raf = requestAnimationFrame(loop);
+  }
+  function start() {
+    if (still || raf || !onScreen || document.hidden) return;
+    last = 0;
+    raf = requestAnimationFrame(loop);
+  }
+
+  resize();
+  if (still) { draw(0); return noop; }   // 움직임 줄이기: 멈춘 한 장면만
+
+  window.addEventListener('resize', function () { resize(); });
+  document.addEventListener('visibilitychange', start);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      onScreen = entries[0].isIntersecting;
+      start();
+    }).observe(hero);
+  }
+  hero.addEventListener('pointermove', function (e) {
+    var r = hero.getBoundingClientRect();
+    tilt.x = ((e.clientX - r.left) / r.width - 0.5) * -60;
+    tilt.y = ((e.clientY - r.top) / r.height - 0.5) * -40;
+  });
+  hero.addEventListener('pointerleave', function () { tilt.x = 0; tilt.y = 0; });
+  start();
+
+  return {
+    warp: function (ms) {
+      target = WARP;
+      setTimeout(function () { target = BASE; }, ms || 900);
+    }
+  };
+})();
+
+/* '참가 신청하기': 한 번 가속한 뒤 신청서로 이동 */
+$('go').addEventListener('click', function (e) {
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  e.preventDefault();
+  if (still) { $('apply').scrollIntoView(); return; }
+  hyperspace.warp(1000);
+  setTimeout(function () { $('apply').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 420);
+});
+
+/* 스크롤하면 내용이 떠오름 */
+(function reveal() {
+  var items = [].slice.call(document.querySelectorAll('[data-reveal]'));
+  [].slice.call(document.querySelectorAll('.timeline [data-reveal]')).forEach(function (li, i) {
+    li.style.setProperty('--d', (i * 0.05).toFixed(2) + 's');
+  });
+  clearTimeout(window.__rv);
+  if (!('IntersectionObserver' in window)) {
+    document.documentElement.className += ' rv-all';
+    return;
+  }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (!en.isIntersecting) return;
+      en.target.classList.add('is-in');
+      io.unobserve(en.target);
+    });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+  items.forEach(function (it) { io.observe(it); });
 })();
 
 /* 신청 상태 표시 */

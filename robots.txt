@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://vibe-forum-ochre.vercel.app/sitemap.xml

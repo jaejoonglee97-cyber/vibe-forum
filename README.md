@@ -56,7 +56,24 @@ GitHub에 새 저장소를 만든 뒤 push → Vercel **Add New > Project**에�
 
 `GAS_URL`은 공개 페이지에서 호출하는 주소라 비밀 값이 아님. 웹앱은 신청 접수와 남은 자리 수만 응답하고 신청자 정보는 내보내지 않음.
 
-## 4. 확정되면 바꿀 것
+## 4. 공유 미리보기(오픈그래프)·검색 등록
+
+카카오톡·페이스북은 미리보기 이미지를 **전체 주소**로만 읽으므로 배포 주소가 들어가 있어야 함.
+
+1. 현재 배포 주소: **https://vibe-forum-ochre.vercel.app**
+   주소(도메인)가 바뀌면 `index.html`, `robots.txt`, `sitemap.xml`에서 이 주소를 모두 새 주소로 바꿈
+2. 공유 카드 이미지: `assets/og-image.png` (1200×630)
+3. 카카오톡에서 예전 미리보기가 계속 보이면 [카카오 공유 디버거](https://developers.kakao.com/tool/debugger/sharing)에서 주소 입력 후 **캐시 초기화**
+4. 검색 노출이 필요하면
+   - 구글: [Search Console](https://search.google.com/search-console)에 주소 등록 → `sitemap.xml` 제출
+   - 네이버: [서치어드바이저](https://searchadvisor.naver.com)에 사이트 등록 → 사이트맵 제출
+   - 소유 확인용 메타 태그를 받으면 `index.html` `<head>`에 붙여 넣고 다시 배포
+5. 행사 정보 구조화 데이터(JSON-LD Event)는 `index.html` `<head>`에 들어 있음. 유튜브 링크가 확정되면 `VirtualLocation`에 `"url"`을 추가
+
+로고: `assets/logo-sasw.png`는 협회 원본 로고, `assets/logo-chest.png`는 포스터에서 잘라낸 것.
+공동모금회 원본 로고 파일을 받으면 같은 이름으로 바꿔 넣으면 더 선명해짐.
+
+## 5. 확정되면 바꿀 것
 
 | 항목 | 위치 |
 |---|---|
@@ -67,7 +84,7 @@ GitHub에 새 저장소를 만든 뒤 push → Vercel **Add New > Project**에�
 | 신청 기간 | `assets/app.js`와 `Code.gs`의 `OPEN`·`CLOSE` (두 곳 같게) |
 | 현장 정원 | `Code.gs`의 `CAPACITY` |
 
-## 5. 배포 전 개인정보 체크
+## 6. 배포 전 개인정보 체크
 
 - [ ] 시트가 기관 계정 소유이고, 공유는 담당자만 (링크 공유 꺼짐)
 - [ ] 계정 2단계 인증 사용

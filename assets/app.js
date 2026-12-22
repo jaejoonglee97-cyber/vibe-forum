@@ -320,25 +320,6 @@ $('f-question').addEventListener('input', function (e) {
   $('q-count').textContent = e.target.value.length + ' / 1000';
 });
 
-/* 사전 질문: '없음'은 다른 항목과 함께 고를 수 없고, 막히는 지점은 2개까지 */
-var BLOCK_MAX = 2;
-function checks(name) { return [].slice.call(form.querySelectorAll('input[name="' + name + '"]')); }
-function checkedValues(name) { return checks(name).filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); }
-
-$('g-data').addEventListener('change', function (e) {
-  if (!e.target.checked) return;
-  var isNone = e.target.hasAttribute('data-none');
-  checks('data').forEach(function (c) {
-    if (c !== e.target && (isNone || c.hasAttribute('data-none'))) c.checked = false;
-  });
-});
-
-function limitBlock() {
-  var full = checkedValues('block').length >= BLOCK_MAX;
-  checks('block').forEach(function (c) { c.disabled = full && !c.checked; });
-}
-$('g-block').addEventListener('change', limitBlock);
-
 /* 검증 */
 function setErr(field, msg) {
   var box = form.querySelector('[data-f="' + field + '"]');
@@ -353,11 +334,8 @@ function collect() {
     name: $('f-name').value.trim(),
     phone: $('f-phone').value.trim(),
     org: $('f-org').value.trim(),
-    position: $('f-position').value.trim(),
     email: $('f-email').value.trim(),
     attend: attend ? attend.value : '',
-    data: checkedValues('data'),
-    block: checkedValues('block'),
     target: $('f-target').value,
     question: $('f-question').value.trim(),
     consent: $('f-consent').checked,

@@ -532,46 +532,8 @@ input:focus, select:focus, textarea:focus {
 .pre-title { margin: 4px 0 6px; font-weight: 800; font-size: clamp(20px, 2.4vw, 24px); letter-spacing: -0.02em; }
 .pre-lead { margin: 0; color: var(--muted); font-size: 15px; }
 
-.hint.top { margin: -4px 0 10px; }
 .hint-row { display: flex; justify-content: space-between; gap: 12px; }
 .hint-row .count { flex: none; }
-
-.chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
-.chip { position: relative; display: block; margin: 0 !important; cursor: pointer; font-weight: 600 !important; font-size: 15px !important; }
-.chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.chip span {
-  display: flex;
-  align-items: center;
-  min-height: 48px;
-  height: 100%;
-  padding: 10px 14px 10px 42px;
-  border: 1.5px solid var(--line);
-  border-radius: var(--radius);
-  background: #fff;
-  line-height: 1.4;
-  transition: border-color .15s ease, background .15s ease, transform .2s var(--ease);
-}
-.chip:hover span { border-color: #c5d0d0; }
-.chip span::before {
-  content: "";
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  width: 18px;
-  height: 18px;
-  margin-top: -9px;
-  border: 2px solid #b9c3c3;
-  border-radius: 5px;
-  background: #fff;
-  transition: all .15s ease;
-}
-.chip input:checked + span { border-color: var(--teal); background: var(--teal-l); color: var(--teal-d); }
-.chip input:checked + span::before {
-  border-color: var(--teal);
-  background: var(--teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10' viewBox='0 0 12 10'%3E%3Cpath d='M1 5l3.5 3.5L11 1.5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") center / 12px no-repeat;
-}
-.chip input:focus-visible + span { box-shadow: 0 0 0 4px rgba(15, 124, 119, .25); }
-.chip input:disabled + span { cursor: not-allowed; opacity: .45; }
 
 /* 자동 입력 방지 칸 */
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
@@ -721,7 +683,6 @@ input:focus, select:focus, textarea:focus {
 
   .grid { grid-template-columns: 1fr; }
   .choices { grid-template-columns: 1fr; }
-  .chips { grid-template-columns: 1fr; }
   .hint-row { flex-direction: column; gap: 0; }
   .consent-table div { grid-template-columns: 72px 1fr; }
   .sep { display: none; }

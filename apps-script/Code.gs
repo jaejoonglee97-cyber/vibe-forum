@@ -21,19 +21,25 @@ var CONFIG = {
   SHEET_NAME: '신청자',
   OPEN: '',                                  // 비우면 지금부터 접수. 예: '2026-12-22T09:00:00+09:00'
   CLOSE: '2027-01-05T23:59:59+09:00',        // 신청 마감 (assets/app.js와 같게)
-  CAPACITY: 0,                               // 현장 참석 정원. 0이면 제한 없음
+  CAPACITY: 45,                              // 현장 참석 정원. 0이면 제한 없음
   ID_PREFIX: 'B27-',
   SEND_MAIL: true,                           // 접수 확인 메일 발송 여부
   SENDER_NAME: '서울특별시사회복지사협회',
+  SITE_URL: 'https://vibe-forum-ochre.vercel.app/',  // 확인 메일의 '전체 프로그램 보기' 주소
   YOUTUBE_URL: '',                           // 방송 링크가 확정되면 넣으면 확인 메일에 들어갑니다
-  CONTACT: ''                                // 문의처. 넣으면 확인 메일 하단에 들어갑니다
+  CONTACT: ''                                // 문의처(전화·메일). 비우면 '이 메일에 회신'으로 안내합니다
 };
 
 var EVENT = {
   title: '열매똑똑 Smart Work 사회복지현장 바이브코딩 포럼 BEYOND 2027',
   when: '2027. 1. 6.(수) 14:00~17:00',
   place: '서울특별시사회복지사협회 205호 교육장',
-  stream: '유튜브 ‘서울사회복지사’'
+  stream: '유튜브 ‘서울사회복지사’ 채널',
+  talks: [
+    { title: '미국 사회복지현장의 AI 활용 및 데이터 리터러시 논의', who: '유나리 교수 · 미시간대학교 사회복지학과' },
+    { title: '사회복지현장에서 우리가 데이터를 쌓아야 하는 이유', who: '김종원 대표 · 소셜프리즘' },
+    { title: '한국 사회복지현장의 AI 활용과 윤리적 접근', who: '황흥기 대표 · 넥스트임팩트' }
+  ]
 };
 
 var LABEL = { offline: '현장 참석', online: '온라인 시청' };
@@ -244,36 +250,127 @@ function esc_(s) {
   });
 }
 
+/* ───────── 확인 메일 ─────────
+   Outlook은 Word 엔진으로 메일을 그려서 div 테두리·글꼴 상속이 깨집니다.
+   그래서 틀은 표(table)와 bgcolor로만 만들고, 글꼴은 칸마다 직접 지정합니다. */
+
+var FONT = "font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;word-break:keep-all;";
+
+function p_(style, text) {
+  return '<p style="margin:0;' + FONT + style + '">' + text + '</p>';
+}
+
+/* 메일 안의 한 구역. pad = 위 여백, 아래 여백 */
+function block_(top, bottom, inner) {
+  return '<tr><td bgcolor="#ffffff" style="background:#ffffff;padding:' + top + 'px 32px ' + bottom + 'px 32px;' + FONT + '">' + inner + '</td></tr>';
+}
+
+function button_(label, url) {
+  return '<table role="presentation" border="0" cellspacing="0" cellpadding="0"><tr>' +
+    '<td bgcolor="#0f7c77" style="background:#0f7c77;padding:12px 24px;' + FONT + '">' +
+    '<a href="' + esc_(url) + '" style="' + FONT + 'font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none">' + label + '</a>' +
+    '</td></tr></table>';
+}
+
+function infoRow_(k, val) {
+  var line = 'border-bottom:1px solid #dfe5e5;';
+  return '<tr>' +
+    '<td width="96" valign="top" style="width:96px;padding:12px 0;' + line + FONT + 'font-size:15px;line-height:1.6;font-weight:bold;color:#0f7c77">' + k + '</td>' +
+    '<td valign="top" style="padding:12px 0;' + line + FONT + 'font-size:15px;line-height:1.6;color:#143537">' + val + '</td>' +
+    '</tr>';
+}
+
+function talkRow_(t) {
+  return '<tr><td style="padding:0 0 14px 0;' + FONT + '">' +
+    p_('font-size:15px;line-height:1.6;font-weight:bold;color:#143537', t.title) +
+    p_('font-size:14px;line-height:1.6;color:#5b6869', t.who) +
+    '</td></tr>';
+}
+
+function changeNote_() {
+  return CONFIG.CONTACT
+    ? '신청 내용을 바꾸거나 취소하시려면 ' + CONFIG.CONTACT + '로 연락해 주세요.'
+    : '신청 내용을 바꾸거나 취소하시려면 이 메일에 회신해 주세요.';
+}
+
+function greeting_(v) {
+  if (v.attend === 'offline') return '1월 6일 205호 교육장에서 뵙겠습니다.';
+  return CONFIG.YOUTUBE_URL
+    ? '1월 6일 아래 링크에서 방송을 시청하실 수 있습니다.'
+    : '온라인 링크는 포럼 15분 전 공개됩니다.';
+}
+
+function mailHtml_(v, id) {
+  var offline = v.attend === 'offline';
+  var table = '<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%">';
+
+  var body =
+    block_(32, 0,
+      '<table role="presentation" border="0" cellspacing="0" cellpadding="0"><tr><td width="28" height="4" bgcolor="#c25a4c" style="width:28px;height:4px;background:#c25a4c;font-size:1px;line-height:4px">&nbsp;</td></tr></table>' +
+      p_('margin:14px 0 0 0;font-size:14px;line-height:1.6;font-weight:bold;color:#0f7c77', '열매똑똑 Smart Work 사회복지현장 바이브코딩 포럼') +
+      p_('font-size:32px;line-height:1.4;font-weight:bold;color:#143537', 'BEYOND <span style="color:#0f7c77">2027</span>') +
+      p_('font-size:15px;line-height:1.6;color:#5b6869', '만드는 시대를 넘어, 연결하는 시대로.')) +
+
+    block_(30, 0,
+      p_('font-size:20px;line-height:1.5;font-weight:bold;color:#143537', esc_(v.name) + '님, 참가 신청이 접수되었습니다.') +
+      p_('margin:4px 0 0 0;font-size:15px;line-height:1.6;color:#5b6869', greeting_(v))) +
+
+    block_(20, 0,
+      '<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%;border-top:2px solid #7a2f27">' +
+      infoRow_('접수번호', '<b>' + esc_(id) + '</b>') +
+      infoRow_('참석 방법', LABEL[v.attend]) +
+      infoRow_('일시', EVENT.when) +
+      infoRow_(offline ? '장소' : '시청', offline ? EVENT.place : EVENT.stream) +
+      '</table>') +
+
+    (!offline && CONFIG.YOUTUBE_URL ? block_(20, 0, button_('방송 보러 가기', CONFIG.YOUTUBE_URL)) : '') +
+
+    block_(30, 0,
+      p_('margin:0 0 12px 0;font-size:17px;line-height:1.5;font-weight:bold;color:#143537', '이런 이야기를 나눕니다') +
+      table + EVENT.talks.map(talkRow_).join('') + '</table>') +
+
+    block_(8, 0, button_('전체 프로그램 보기', CONFIG.SITE_URL)) +
+
+    block_(28, 32,
+      (v.question ? p_('margin:0 0 4px 0;font-size:14px;line-height:1.7;color:#5b6869', '남겨 주신 사전 질문은 질의응답을 준비할 때 참고하겠습니다.') : '') +
+      p_('font-size:14px;line-height:1.7;color:#5b6869', esc_(changeNote_()))) +
+
+    '<tr><td bgcolor="#f3f2ee" style="background:#f3f2ee;padding:18px 32px;' + FONT + '">' +
+      p_('font-size:13px;line-height:1.7;font-weight:bold;color:#3d5557', '서울특별시사회복지사협회 · 서울사회복지공동모금회') +
+      p_('font-size:12px;line-height:1.7;color:#6b7778', '직접 신청하지 않으셨다면 이 메일은 무시하셔도 됩니다.') +
+    '</td></tr>';
+
+  // 바깥 표의 배경색과 안쪽 여백 6px이 포스터의 청록 액자가 됩니다
+  return '<table role="presentation" align="center" width="600" border="0" cellspacing="0" cellpadding="6" bgcolor="#3d5557" style="width:600px;max-width:100%;background:#3d5557"><tr><td style="padding:6px">' +
+    table + body + '</table></td></tr></table>';
+}
+
+/* HTML을 못 읽는 메일 앱을 위한 글자만 있는 본문 */
+function mailText_(v, id) {
+  var offline = v.attend === 'offline';
+  return [
+    v.name + '님, 참가 신청이 접수되었습니다.',
+    greeting_(v),
+    '',
+    '접수번호: ' + id,
+    '참석 방법: ' + LABEL[v.attend],
+    '일시: ' + EVENT.when,
+    (offline ? '장소: ' + EVENT.place : '시청: ' + EVENT.stream + (CONFIG.YOUTUBE_URL ? ' ' + CONFIG.YOUTUBE_URL : '')),
+    '',
+    '전체 프로그램: ' + CONFIG.SITE_URL,
+    changeNote_(),
+    '',
+    '서울특별시사회복지사협회 · 서울사회복지공동모금회'
+  ].join('\n');
+}
+
 function sendMail_(v, id) {
   try {
-    var where = v.attend === 'offline'
-      ? EVENT.place
-      : EVENT.stream + (CONFIG.YOUTUBE_URL ? ' (<a href="' + esc_(CONFIG.YOUTUBE_URL) + '">바로가기</a>)' : ' · 링크는 행사 전에 다시 안내드립니다');
-    var row = function (k, val) {
-      return '<tr><td style="padding:8px 12px 8px 0;color:#0f7c77;font-weight:bold;white-space:nowrap;vertical-align:top">' + k +
-        '</td><td style="padding:8px 0;color:#143537">' + val + '</td></tr>';
-    };
-    var html =
-      '<div style="font-family:\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;max-width:560px;margin:0 auto;border:6px solid #3d5557;padding:28px">' +
-      '<div style="width:24px;height:4px;background:#c25a4c;margin-bottom:14px"></div>' +
-      '<p style="margin:0;color:#0f7c77;font-weight:bold">열매똑똑 Smart Work 사회복지현장 바이브코딩 포럼</p>' +
-      '<p style="margin:4px 0 18px;font-size:28px;font-weight:900;color:#143537">BEYOND <span style="color:#0f7c77">2027</span></p>' +
-      '<p style="margin:0 0 16px;color:#143537">' + esc_(v.name) + '님, 참가 신청이 접수되었습니다.</p>' +
-      '<table style="border-collapse:collapse;border-top:2px solid #7a2f27;width:100%;font-size:15px">' +
-      row('접수번호', '<b>' + esc_(id) + '</b>') +
-      row('참석 방법', LABEL[v.attend]) +
-      row('일시', EVENT.when) +
-      row(v.attend === 'offline' ? '장소' : '시청', where) +
-      '</table>' +
-      '<p style="margin:18px 0 0;color:#5b6869;font-size:14px">당일 질의응답 시간에 사전 질문에 답변드립니다.</p>' +
-      (CONFIG.CONTACT ? '<p style="margin:8px 0 0;color:#5b6869;font-size:14px">' + esc_(CONFIG.CONTACT) + '</p>' : '') +
-      '<p style="margin:20px 0 0;color:#8a9596;font-size:12px">직접 신청하지 않으셨다면 이 메일은 무시하셔도 됩니다.</p>' +
-      '</div>';
-
     MailApp.sendEmail({
       to: v.email,
       subject: '[BEYOND 2027] 참가 신청이 접수되었습니다 (' + id + ')',
-      htmlBody: html,
+      body: mailText_(v, id),
+      htmlBody: mailHtml_(v, id),
       name: CONFIG.SENDER_NAME
     });
     return true;
@@ -281,6 +378,17 @@ function sendMail_(v, id) {
     console.error('메일 발송 실패: ' + err);
     return false;
   }
+}
+
+/* 메일 모양 확인용: 편집기에서 실행하면 시트 소유자에게 현장·온라인 메일을 한 통씩 보냅니다.
+   시트에는 아무것도 저장하지 않습니다. */
+function testMail() {
+  var owner = SpreadsheetApp.getActiveSpreadsheet().getOwner();
+  if (!owner) throw new Error('공유 드라이브의 시트는 소유자가 없어 시험 메일을 보낼 수 없습니다.');
+  ['offline', 'online'].forEach(function (attend) {
+    var ok = sendMail_({ name: '홍길동', email: owner.getEmail(), attend: attend, question: '시험 질문' }, CONFIG.ID_PREFIX + '시험');
+    if (!ok) throw new Error('시험 메일을 보내지 못했습니다. 실행 로그를 확인해 주세요.');
+  });
 }
 
 function json_(o) {

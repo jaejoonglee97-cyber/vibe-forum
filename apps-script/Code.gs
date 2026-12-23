@@ -37,23 +37,14 @@ var EVENT = {
 
 var LABEL = { offline: '현장 참석', online: '온라인 시청' };
 
-var DATA_OPTIONS = [
-  '이용자 기본정보·접수 기록', '상담·사례관리 기록', '프로그램 참여·출석 기록',
-  '만족도·성과 설문', '후원·자원봉사 기록', '아직 체계적으로 쌓는 데이터가 없음'
-];
-var BLOCK_OPTIONS = [
-  '무엇을 쌓아야 할지 기준이 없다', '입력이 또 하나의 행정 업무가 된다', '엑셀·시스템마다 데이터가 흩어져 있다',
-  '쌓아도 분석·활용하는 방법을 모르겠다', '개인정보·동의 처리가 걱정된다', 'AI에 넣어도 되는지 판단이 어렵다'
-];
-var BLOCK_MAX = 2;
 var TARGETS = ['', '유나리 교수', '김종원 대표', '황흥기 대표'];
 
+// 시트의 열은 위치가 아니라 머리글 이름으로 찾습니다. 순서를 바꾸거나 다른 열을 지워도 되지만,
+// 아래 이름은 바꾸지 마세요(없으면 맨 끝에 새로 만듭니다).
 var HEADERS = [
-  '접수번호', '접수일시', '성함', '연락처', '소속 기관', '직위', '이메일', '참석 방법',
-  '쌓고 있는 데이터', '막히는 지점', '질문 대상', '사전 질문', '개인정보 동의', '확인 메일'
+  '접수번호', '접수일시', '성함', '연락처', '소속 기관', '이메일', '참석 방법',
+  '질문 대상', '사전 질문', '개인정보 동의', '사진 활용 동의', '확인 메일'
 ];
-var COL = {};
-HEADERS.forEach(function (h, i) { COL[h] = i + 1; });
 
 /* ───────── 웹 요청 ───────── */
 
@@ -92,11 +83,13 @@ function doPost(e) {
     return json_({ ok: false, message: '신청이 몰리고 있습니다. 잠시 후 다시 제출해 주세요.' });
   }
 
-  var sh, row, id;
+  var sh, col, row, id;
   try {
     sh = sheet_();
+    col = cols_(sh);
+    var width = sh.getLastColumn();
     var rows = sh.getLastRow() > 1
-      ? sh.getRange(2, 1, sh.getLastRow() - 1, HEADERS.length).getValues()
+      ? sh.getRange(2, 1, sh.getLastRow() - 1, width).getValues()
       : [];
 
     var phoneDigits = v.phone.replace(/\D/g, '');
@@ -104,18 +97,18 @@ function doPost(e) {
     var maxNo = 0, offlineCount = 0;
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
-      if (String(r[COL['연락처'] - 1]).replace(/\D/g, '') === phoneDigits) {
+      if (String(r[col['연락처'] - 1]).replace(/\D/g, '') === phoneDigits) {
         return json_({ ok: false, field: 'phone', message: '이미 이 연락처로 신청되어 있습니다. 변경이 필요하면 협회로 문의해 주세요.' });
       }
-      if (String(r[COL['이메일'] - 1]).trim().toLowerCase() === email) {
+      if (String(r[col['이메일'] - 1]).trim().toLowerCase() === email) {
         return json_({ ok: false, field: 'email', message: '이미 이 이메일로 신청되어 있습니다. 변경이 필요하면 협회로 문의해 주세요.' });
       }
-      var idText = String(r[0]);
+      var idText = String(r[col['접수번호'] - 1]);
       if (idText.indexOf(CONFIG.ID_PREFIX) === 0) {
         var no = parseInt(idText.slice(CONFIG.ID_PREFIX.length), 10);
         if (no > maxNo) maxNo = no;
       }
-      if (r[COL['참석 방법'] - 1] === LABEL.offline) offlineCount++;
+      if (r[col['참석 방법'] - 1] === LABEL.offline) offlineCount++;
     }
 
     if (v.attend === 'offline' && CONFIG.CAPACITY > 0 && offlineCount >= CONFIG.CAPACITY) {
@@ -128,14 +121,24 @@ function doPost(e) {
 
     id = CONFIG.ID_PREFIX + ('000' + (maxNo + 1)).slice(-4);
     row = sh.getLastRow() + 1;
-    var values = [
-      id,
-      Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss'),
-      v.name, v.phone, v.org, v.position, v.email, LABEL[v.attend],
-      v.data.join(', '), v.block.join(', '), v.target, v.question,
-      '동의', CONFIG.SEND_MAIL ? '발송 중' : '미발송'
-    ].map(safe_);
-    sh.getRange(row, 1, 1, HEADERS.length).setNumberFormat('@').setValues([values]);
+    var values = {
+      '접수번호': id,
+      '접수일시': Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss'),
+      '성함': v.name,
+      '연락처': v.phone,
+      '소속 기관': v.org,
+      '이메일': v.email,
+      '참석 방법': LABEL[v.attend],
+      '질문 대상': v.target,
+      '사전 질문': v.question,
+      '개인정보 동의': '동의',
+      '사진 활용 동의': v.photo,
+      '확인 메일': CONFIG.SEND_MAIL ? '발송 중' : '미발송'
+    };
+    var line = [];
+    for (var k = 0; k < width; k++) line.push('');
+    HEADERS.forEach(function (h) { line[col[h] - 1] = safe_(values[h]); });
+    sh.getRange(row, 1, 1, width).setNumberFormat('@').setValues([line]);
     SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
@@ -144,7 +147,7 @@ function doPost(e) {
   var mailed = false;
   if (CONFIG.SEND_MAIL) {
     mailed = sendMail_(v, id);
-    sh.getRange(row, COL['확인 메일']).setValue(mailed ? '발송' : '실패');
+    sh.getRange(row, col['확인 메일']).setValue(mailed ? '발송' : '실패');
   }
 
   return json_({ ok: true, id: id, mailed: mailed });
@@ -155,21 +158,42 @@ function doPost(e) {
 function setupSheet() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sh = ss.getSheetByName(CONFIG.SHEET_NAME) || ss.insertSheet(CONFIG.SHEET_NAME);
-  sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS])
-    .setFontWeight('bold').setBackground('#e8f3f2').setFontColor('#143537');
+  var col = cols_(sh);
   sh.setFrozenRows(1);
-  var widths = [90, 150, 80, 120, 180, 90, 200, 90, 260, 260, 100, 360, 90, 80];
-  widths.forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
-  sh.getRange(2, 1, sh.getMaxRows() - 1, HEADERS.length).setNumberFormat('@');
-  sh.getRange(1, COL['사전 질문'], sh.getMaxRows(), 1).setWrap(true);
+  var widths = {
+    '접수번호': 90, '접수일시': 150, '성함': 80, '연락처': 120, '소속 기관': 180, '이메일': 200, '참석 방법': 90,
+    '질문 대상': 100, '사전 질문': 360, '개인정보 동의': 100, '사진 활용 동의': 110, '확인 메일': 80
+  };
+  HEADERS.forEach(function (h) { sh.setColumnWidth(col[h], widths[h]); });
+  sh.getRange(2, 1, sh.getMaxRows() - 1, sh.getLastColumn()).setNumberFormat('@');
+  sh.getRange(1, col['사전 질문'], sh.getMaxRows(), 1).setWrap(true);
   return sh;
 }
 
 /* ───────── 내부 함수 ───────── */
 
 function sheet_() {
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG.SHEET_NAME);
-  return sh || setupSheet();
+  return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG.SHEET_NAME) || setupSheet();
+}
+
+// 머리글 이름 → 열 번호. 필요한 열이 없으면 맨 끝에 머리글을 만듭니다.
+function cols_(sh) {
+  var last = sh.getLastColumn();
+  var col = {};
+  if (last > 0) {
+    sh.getRange(1, 1, 1, last).getValues()[0].forEach(function (h, i) {
+      h = String(h).trim();
+      if (h && !col[h]) col[h] = i + 1;
+    });
+  }
+  HEADERS.forEach(function (h) {
+    if (col[h]) return;
+    last++;
+    if (sh.getMaxColumns() < last) sh.insertColumnsAfter(sh.getMaxColumns(), 1);
+    sh.getRange(1, last).setValue(h).setFontWeight('bold').setBackground('#e8f3f2').setFontColor('#143537');
+    col[h] = last;
+  });
+  return col;
 }
 
 function state_() {
@@ -182,7 +206,7 @@ function offline_(sh) {
   if (!(CONFIG.CAPACITY > 0)) return { capacity: 0 };
   var n = 0;
   if (sh.getLastRow() > 1) {
-    sh.getRange(2, COL['참석 방법'], sh.getLastRow() - 1, 1).getValues()
+    sh.getRange(2, cols_(sh)['참석 방법'], sh.getLastRow() - 1, 1).getValues()
       .forEach(function (r) { if (r[0] === LABEL.offline) n++; });
   }
   var remaining = Math.max(0, CONFIG.CAPACITY - n);
@@ -193,31 +217,17 @@ function str_(x, max) {
   return String(x == null ? '' : x).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max);
 }
 
-function pick_(arr, allowed, max) {
-  if (!Array.isArray(arr)) return [];
-  var out = [];
-  arr.forEach(function (x) {
-    x = String(x);
-    if (allowed.indexOf(x) > -1 && out.indexOf(x) === -1) out.push(x);
-  });
-  return out.slice(0, max);
-}
-
 function clean_(d) {
-  var data = pick_(d.data, DATA_OPTIONS, DATA_OPTIONS.length);
-  if (data.indexOf(DATA_OPTIONS[DATA_OPTIONS.length - 1]) > -1) data = [DATA_OPTIONS[DATA_OPTIONS.length - 1]];
   return {
     name: str_(d.name, 30),
     phone: str_(d.phone, 13),
     org: str_(d.org, 60),
-    position: str_(d.position, 30),
     email: str_(d.email, 100),
     attend: d.attend === 'offline' || d.attend === 'online' ? d.attend : '',
-    data: data,
-    block: pick_(d.block, BLOCK_OPTIONS, BLOCK_MAX),
     target: TARGETS.indexOf(d.target) > -1 ? d.target : '',
     question: str_(d.question, 1000),
-    consent: d.consent === true
+    consent: d.consent === true,
+    photo: d.photo === true ? '동의' : d.photo === false ? '동의 안 함' : ''   // 빈칸 = 묻기 전에 신청한 사람
   };
 }
 
@@ -280,7 +290,7 @@ function mailHtml_(v, id) {
       '<table role="presentation" border="0" cellspacing="0" cellpadding="0"><tr><td width="28" height="4" bgcolor="#c25a4c" style="width:28px;height:4px;background:#c25a4c;font-size:1px;line-height:4px">&nbsp;</td></tr></table>' +
       p_('margin:14px 0 0 0;font-size:14px;line-height:1.6;font-weight:bold;color:#0f7c77', '열매똑똑 Smart Work 사회복지현장 바이브코딩 포럼') +
       p_('font-size:32px;line-height:1.4;font-weight:bold;color:#143537', 'BEYOND <span style="color:#0f7c77">2027</span>') +
-      p_('font-size:15px;line-height:1.6;color:#5b6869', '만드는 시대를 넘어, 연결하는 시대로.')) +
+      p_('font-size:15px;line-height:1.6;color:#5b6869', '만드는 시대를 넘어, 연결하는 시대로!')) +
 
     block_(30, 0,
       p_('font-size:20px;line-height:1.5;font-weight:bold;color:#143537', esc_(v.name) + '님, 참가 신청이 접수되었습니다.') +

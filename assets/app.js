@@ -339,6 +339,7 @@ function collect() {
     target: $('f-target').value,
     question: $('f-question').value.trim(),
     consent: $('f-consent').checked,
+    photo: $('f-photo').checked,
     website: $('f-website').value
   };
 }

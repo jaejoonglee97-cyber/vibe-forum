@@ -10,7 +10,7 @@ var CONFIG = {
   OPEN: '',                               // 비우면 지금부터 접수
   CLOSE: '2027-01-05T23:59:59+09:00',
   YOUTUBE_URL: '',
-  CONTACT: ''
+  CONTACT: '문의 회원조직팀 이재중 사회복지사 070-5155-2113'
 };
 
 var PLACE = { offline: '서울특별시사회복지사협회 205호 교육장', online: '유튜브 ‘서울사회복지사’' };

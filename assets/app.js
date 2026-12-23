@@ -380,7 +380,7 @@ function showDone(d, id, mailed) {
   $('r-place').textContent = PLACE[d.attend];
   $('done-msg').textContent = DEMO
     ? '미리보기 화면이라 실제로 저장되지는 않았습니다.'
-    : (mailed ? '입력하신 이메일로 접수 확인 메일을 보내드렸습니다.' : '접수번호를 확인해 주세요. 당일에 뵙겠습니다.');
+    : (mailed ? '입력하신 이메일로 접수 확인 메일을 보내드렸습니다. 보이지 않으면 스팸 메일함을 확인해 주세요.' : '접수번호를 확인해 주세요. 당일에 뵙겠습니다.');
   form.hidden = true;
   $('notice').hidden = true;
   $('demo').hidden = true;

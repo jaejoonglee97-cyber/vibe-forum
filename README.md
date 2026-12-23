@@ -77,7 +77,6 @@ GitHub에 새 저장소를 만든 뒤 push → Vercel **Add New > Project**에�
 
 | 항목 | 위치 |
 |---|---|
-| 유나리 교수 발표 제목 | `index.html`의 `TODO` 주석 아래 |
 | 김종원·황흥기 발표 및 질의응답 세부 시간 | `index.html` 프로그램 영역 (현재 "조정될 수 있습니다" 안내 포함) |
 | 유튜브 방송 링크 | `assets/app.js`와 `Code.gs`의 `YOUTUBE_URL` |
 | 문의처 | `assets/app.js`와 `Code.gs`의 `CONTACT` |

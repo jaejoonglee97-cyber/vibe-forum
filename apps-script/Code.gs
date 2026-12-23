@@ -26,7 +26,7 @@ var CONFIG = {
   SEND_MAIL: true,                           // 접수 확인 메일 발송 여부
   SENDER_NAME: '서울특별시사회복지사협회',
   SITE_URL: 'https://vibe-forum-ochre.vercel.app/',  // 확인 메일의 '전체 프로그램 보기' 주소
-  YOUTUBE_URL: '',                           // 방송 링크가 확정되면 넣으면 확인 메일에 들어갑니다
+  YOUTUBE_URL: '',                           // 비워 두세요. 링크는 당일 문자로 보냅니다(넣으면 확인 메일에 바로 공개됨)
   CONTACT: ''                                // 문의처(전화·메일). 비우면 '이 메일에 회신'으로 안내합니다
 };
 
@@ -297,7 +297,7 @@ function greeting_(v) {
   if (v.attend === 'offline') return '1월 6일 205호 교육장에서 뵙겠습니다.';
   return CONFIG.YOUTUBE_URL
     ? '1월 6일 아래 링크에서 방송을 시청하실 수 있습니다.'
-    : '온라인 링크는 포럼 15분 전 공개됩니다.';
+    : '온라인 링크는 포럼 15분 전 문자로 보내드립니다.';
 }
 
 function mailHtml_(v, id) {

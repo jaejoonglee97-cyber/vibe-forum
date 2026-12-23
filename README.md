@@ -68,7 +68,7 @@ GitHub에 새 저장소를 만든 뒤 push → Vercel **Add New > Project**에�
    - 구글: [Search Console](https://search.google.com/search-console)에 주소 등록 → `sitemap.xml` 제출
    - 네이버: [서치어드바이저](https://searchadvisor.naver.com)에 사이트 등록 → 사이트맵 제출
    - 소유 확인용 메타 태그를 받으면 `index.html` `<head>`에 붙여 넣고 다시 배포
-5. 행사 정보 구조화 데이터(JSON-LD Event)는 `index.html` `<head>`에 들어 있음. 유튜브 링크가 확정되면 `VirtualLocation`에 `"url"`을 추가
+5. 행사 정보 구조화 데이터(JSON-LD Event)는 `index.html` `<head>`에 들어 있음. 방송 링크는 문자로만 보내므로 `VirtualLocation`에 주소를 넣지 않음
 
 로고: `assets/logo-sasw.png`는 협회 원본 로고, `assets/logo-chest.png`는 포스터에서 잘라낸 것.
 공동모금회 원본 로고 파일을 받으면 같은 이름으로 바꿔 넣으면 더 선명해짐.
@@ -78,7 +78,7 @@ GitHub에 새 저장소를 만든 뒤 push → Vercel **Add New > Project**에�
 | 항목 | 위치 |
 |---|---|
 | 김종원·황흥기 발표 및 질의응답 세부 시간 | `index.html` 프로그램 영역 (현재 "조정될 수 있습니다" 안내 포함) |
-| 유튜브 방송 링크 | `assets/app.js`와 `Code.gs`의 `YOUTUBE_URL` |
+| 유튜브 방송 링크 | 온라인 신청자에게 당일 13:45 문자 발송. `YOUTUBE_URL`은 두 곳 모두 비워 둠 (넣으면 페이지·메일에 바로 공개됨) |
 | 문의처 | `assets/app.js`와 `Code.gs`의 `CONTACT` |
 | 확인 메일의 발표 제목·발표자 | `Code.gs`의 `EVENT.talks` (`index.html` 프로그램과 같게) |
 | 신청 기간 | `assets/app.js`와 `Code.gs`의 `OPEN`·`CLOSE` (두 곳 같게) |
@@ -98,7 +98,7 @@ GitHub에 새 저장소를 만든 뒤 push → Vercel **Add New > Project**에�
 
 - 확인 메일 모양 확인: Apps Script 편집기에서 `testMail` 실행 → 시트 소유자에게 현장·온라인 메일이 한 통씩 발송됨 (시트에는 저장 안 됨).
 - 확인 메일은 Outlook(Word 엔진)에서도 깨지지 않도록 표(table)로만 구성. `div` 테두리나 글꼴 상속으로 바꾸지 말 것.
-- 온라인 신청자 메일에는 "온라인 링크는 포럼 15분 전 공개됩니다." 안내. `YOUTUBE_URL`을 넣으면 그 뒤 신청자부터 방송 버튼으로 바뀜.
+- 온라인 신청자 메일에는 "온라인 링크는 포럼 15분 전 문자로 보내드립니다." 안내. 문자 명단은 시트 `참석 방법` 열을 `온라인 시청`으로 필터 → `연락처` 열 복사.
 - 확인 메일 하루 발송 한도: 개인 Gmail 100건, Google Workspace 1,500건. 한도를 넘으면 접수는 되고 `확인 메일` 열에 `실패`로 남음.
 - 사전 질문은 `질문 대상` 열로 필터를 걸어 발표자별로 모아 사전 공유.
 - 신청서에서 뺀 `직위`·`쌓고 있는 데이터`·`막히는 지점` 열은 시트에 빈칸으로 남음. 열을 지우면 코드와 열 위치가 어긋나니 **지우지 말고 숨기기**(열 머리 오른쪽 클릭 → 열 숨기기)만 할 것.

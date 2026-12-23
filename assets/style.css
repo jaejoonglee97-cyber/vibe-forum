@@ -317,6 +317,8 @@ main > .sec.info { padding-top: clamp(8px, 2vw, 24px); }
   font-size: clamp(16px, 1.7vw, 18px);
 }
 
+.q-desc + .q-desc { margin-top: 12px; }
+
 /* ───────── 프로그램: 시간표를 하나의 선으로 연결 ───────── */
 .timeline {
   --time-w: 132px;
